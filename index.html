@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pet Care Assistant 🐾</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #bbf7d0 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Sans', sans-serif; padding: 20px;
+    }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes blink { 0%,80%,100% { opacity:.2; } 40% { opacity:1; } }
+
+    #app {
+      width: 100%; max-width: 520px; background: #fff;
+      border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.10);
+      display: flex; flex-direction: column; overflow: hidden;
+      max-height: 90vh; min-height: 500px;
+    }
+    /* Header */
+    #header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 18px 20px 14px; border-bottom: 1px solid #f0fdf4;
+    }
+    #header .paw { font-size: 28px; }
+    #header .title { font-weight: 600; font-size: 16px; color: #14532d; }
+    #header .sub { font-size: 12px; color: #86efac; }
+    #restart-btn {
+      margin-left: auto; background: none; border: 1px solid #d1fae5;
+      border-radius: 8px; cursor: pointer; font-size: 18px;
+      padding: 2px 10px; color: #16a34a; display: none;
+    }
+    /* Progress */
+    #progress-bar { height: 4px; background: #f0fdf4; }
+    #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#4ade80,#16a34a); transition: width .4s ease; }
+    /* Chat */
+    #chat-area {
+      flex: 1; overflow-y: auto; padding: 20px 16px 10px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .msg-row { display: flex; align-items: flex-end; gap: 8px; animation: fadeUp .25s ease; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.bot { justify-content: flex-start; }
+    .avatar { font-size: 20px; flex-shrink: 0; margin-bottom: 2px; }
+    .bubble-wrap { max-width: 74%; }
+    .bot-bubble {
+      background: #f0fdf4; border: 1px solid #d1fae5;
+      border-radius: 16px 16px 16px 4px;
+      padding: 10px 14px; font-size: 14px; color: #14532d; line-height: 1.5;
+    }
+    .user-bubble {
+      background: #16a34a; border-radius: 16px 16px 4px 16px;
+      padding: 10px 14px; font-size: 14px; color: #fff; line-height: 1.5;
+    }
+    .start-btn {
+      margin-top: 8px; background: #16a34a; color: #fff;
+      border: none; border-radius: 10px; padding: 9px 18px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: 'DM Sans', sans-serif; display: block;
+    }
+    /* Typing dots */
+    .dots { display: inline-flex; gap: 3px; align-items: center; }
+    .dots span:nth-child(1) { animation: blink 1.2s infinite 0s; }
+    .dots span:nth-child(2) { animation: blink 1.2s infinite .2s; }
+    .dots span:nth-child(3) { animation: blink 1.2s infinite .4s; }
+    /* Choice buttons */
+    .choice-row { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 36px; animation: fadeUp .2s ease; }
+    .choice-btn {
+      background: #fff; border: 1.5px solid #86efac; border-radius: 20px;
+      padding: 8px 18px; font-size: 14px; color: #15803d;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      font-weight: 500; transition: all .15s;
+    }
+    .choice-btn:hover { background: #f0fdf4; border-color: #16a34a; }
+    .choice-btn.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+    /* Time picker */
+    .time-picker {
+      margin-left: 36px; background: #f0fdf4; border: 1.5px solid #86efac;
+      border-radius: 14px; padding: 14px 16px;
+      display: inline-flex; flex-direction: column; gap: 8px;
+      animation: fadeUp .2s ease;
+    }
+    .tp-label { font-size: 12px; color: #16a34a; font-weight: 600; letter-spacing: 0.05em; }
+    .tp-row { display: flex; align-items: flex-end; gap: 8px; }
+    .tp-col { display: flex; flex-direction: column; gap: 4px; }
+    .tp-col-label { font-size: 11px; color: #86efac; font-weight: 600; text-align: center; }
+    .tp-select {
+      border: 1.5px solid #bbf7d0; border-radius: 8px; padding: 6px 10px;
+      font-size: 20px; font-weight: 600; color: #14532d; background: #fff;
+      cursor: pointer; outline: none; width: 68px; text-align: center;
+      font-family: 'DM Mono', monospace;
+    }
+    .tp-colon { font-size: 24px; font-weight: 700; color: #16a34a; padding-bottom: 6px; }
+    .tp-confirm {
+      background: #16a34a; color: #fff; border: none; border-radius: 10px;
+      padding: 8px 16px; font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: 'DM Sans', sans-serif; align-self: flex-end;
+    }
+    .tp-tags-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tp-tag {
+      border: 1.5px solid #86efac; border-radius: 20px; padding: 7px 16px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      font-family: 'DM Sans', sans-serif; background: #fff; color: #15803d;
+      transition: all .15s;
+    }
+    .tp-tag.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+    /* Summary */
+    .summary-box {
+      margin: 8px 0 4px; background: #f0fdf4; border: 1px solid #bbf7d0;
+      border-radius: 14px; padding: 16px; animation: fadeUp .3s ease;
+    }
+    .summary-text {
+      font-family: 'DM Mono', monospace; font-size: 12px; color: #14532d;
+      white-space: pre-wrap; line-height: 1.7;
+    }
+    .copy-btn {
+      margin-top: 12px; width: 100%; padding: 10px; border: none;
+      border-radius: 10px; color: #fff; font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      background: #15803d; transition: background .2s;
+    }
+    .copy-btn.copied { background: #16a34a; }
+    /* Text input */
+    #input-row {
+      display: none; gap: 8px; padding: 12px 16px;
+      border-top: 1px solid #f0fdf4;
+    }
+    #input-row.visible { display: flex; }
+    #text-input {
+      flex: 1; border: 1.5px solid #d1fae5; border-radius: 10px;
+      padding: 10px 14px; font-size: 14px; outline: none;
+      font-family: 'DM Sans', sans-serif; color: #14532d; background: #f0fdf4;
+    }
+    #send-btn {
+      background: #16a34a; color: #fff; border: none; border-radius: 10px;
+      padding: 0 18px; font-size: 18px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <span class="paw">🐾</span>
+    <div>
+      <div class="title">Pet Care Assistant</div>
+      <div class="sub" id="header-sub">0 / 4 questions</div>
+    </div>
+    <button id="restart-btn" title="Start over">↺</button>
+  </div>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="chat-area"></div>
+  <div id="input-row">
+    <input id="text-input" type="text" placeholder="Type your answer..." />
+    <button id="send-btn">→</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { id: "food_cara", question: "When did you feed Cara last time?", type: "time" },
+  { id: "food_kittany", question: "When did you feed Kittany last time?", type: "time" },
+  { id: "walk_last", question: "When was the last time you took Cara for a walk?", type: "time_with_tags", tags: ["Peed", "Pooped"] },
+  { id: "kittany_hiding", question: "Where was Kittany hiding when you left the apartment?", type: "text_with_quick", placeholder: "e.g. under the bed, balcony...", quickOptions: ["Closet", "Bedroom", "Living room", "No idea"] },
+  { id: "additional", question: "Anything else worth noting about their care routine?", type: "text_with_quick", placeholder: "e.g. supplements, training, special habits", quickOptions: ["No"] },
+];
+
+const BOT_DELAY = 500;
+let answers = {};
+let phase = "intro";
+let activeQ = null;
+let qIndex = 0;
+
+const chatArea = document.getElementById("chat-area");
+const headerSub = document.getElementById("header-sub");
+const progressFill = document.getElementById("progress-fill");
+const inputRow = document.getElementById("input-row");
+const textInput = document.getElementById("text-input");
+const sendBtn = document.getElementById("send-btn");
+const restartBtn = document.getElementById("restart-btn");
+
+function pad(n) { return String(n).padStart(2, "0"); }
+function snapMinute(m) {
+  return ["00","15","30","45"].reduce((a,b) => Math.abs(parseInt(b)-m) < Math.abs(parseInt(a)-m) ? b : a);
+}
+
+function scrollBottom() {
+  setTimeout(() => chatArea.scrollTop = chatArea.scrollHeight, 50);
+}
+
+function updateProgress() {
+  const done = Object.keys(answers).length;
+  const total = QUESTIONS.length;
+  progressFill.style.width = `${(done / total) * 100}%`;
+  if (phase === "summary") {
+    headerSub.textContent = "Summary ready";
+  } else {
+    headerSub.textContent = `${done} / ${total} questions`;
+  }
+}
+
+function addBotMessage(text) {
+  const row = document.createElement("div");
+  row.className = "msg-row bot";
+  row.innerHTML = `<span class="avatar">🐶</span><div class="bubble-wrap"><div class="bot-bubble">${text}</div></div>`;
+  chatArea.appendChild(row);
+  scrollBottom();
+  return row;
+}
+
+function addUserMessage(text) {
+  const row = document.createElement("div");
+  row.className = "msg-row user";
+  row.innerHTML = `<div class="bubble-wrap"><div class="user-bubble">${text}</div></div>`;
+  chatArea.appendChild(row);
+  scrollBottom();
+}
+
+function showTyping() {
+  const row = document.createElement("div");
+  row.className = "msg-row bot";
+  row.id = "typing-indicator";
+  row.innerHTML = `<span class="avatar">🐶</span><div class="bubble-wrap"><div class="bot-bubble"><span class="dots"><span>•</span><span>•</span><span>•</span></span></div></div>`;
+  chatArea.appendChild(row);
+  scrollBottom();
+}
+
+function hideTyping() {
+  const el = document.getElementById("typing-indicator");
+  if (el) el.remove();
+}
+
+function clearActiveUI() {
+  document.querySelectorAll(".choice-row, .time-picker, .summary-box").forEach(el => {
+    if (!el.classList.contains("summary-box")) el.remove();
+  });
+  inputRow.classList.remove("visible");
+  activeQ = null;
+}
+
+function generateSummary() {
+  const get = (id) => answers[id] || "";
+  const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+  const additional = get("additional");
+  const additionalSection = additional && additional !== "No"
+    ? `
+ADDITIONAL NOTES
+  ${additional}
+`
+    : "";
+  return `🐾 PET CARE SUMMARY — ${today}
+══════════════════════════════════
+
+FEEDING
+  Cara last fed:    ${get("food_cara") || "—"}
+  Kittany last fed: ${get("food_kittany") || "—"}
+
+WALKING
+  Cara last walk:   ${get("walk_last") || "—"}
+
+KITTANY
+  Hiding spot:      ${get("kittany_hiding") || "—"}
+${additionalSection}
+══════════════════════════════════
+Generated via Pet Care Chatbot`;
+}
+
+function showSummary() {
+  phase = "summary";
+  updateProgress();
+  const box = document.createElement("div");
+  box.className = "summary-box";
+  const pre = document.createElement("pre");
+  pre.className = "summary-text";
+  pre.textContent = generateSummary();
+  const btn = document.createElement("button");
+  btn.className = "copy-btn";
+  btn.textContent = "Copy to clipboard";
+  const summaryText = generateSummary();
+  btn.onclick = () => {
+    const doCopy = () => {
+      btn.textContent = "✓ Copied!";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = "Copy to clipboard"; btn.classList.remove("copied"); }, 2000);
+    };
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(summaryText).then(doCopy).catch(() => fallback());
+      } else {
+        fallback();
+      }
+    } catch (err) {
+      fallback();
+    }
+    function fallback() {
+      const ta = document.createElement("textarea");
+      ta.value = summaryText;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      ta.style.top = "-9999px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+        doCopy();
+      } catch(e) {
+        btn.textContent = "Select & copy text above";
+        setTimeout(() => { btn.textContent = "Copy to clipboard"; }, 2000);
+      }
+      document.body.removeChild(ta);
+    }
+  };
+  box.appendChild(pre);
+  box.appendChild(btn);
+  chatArea.appendChild(box);
+  scrollBottom();
+}
+
+function handleAnswer(value) {
+  const q = activeQ;
+  clearActiveUI();
+  answers[q.id] = value;
+  activeQ = null;
+  addUserMessage(value);
+  updateProgress();
+  const next = qIndex + 1;
+  qIndex = next;
+  askQuestion(next);
+}
+
+function renderChoiceRow(options, onSelect) {
+  const row = document.createElement("div");
+  row.className = "choice-row";
+  options.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.textContent = opt;
+    btn.onclick = () => onSelect(opt);
+    row.appendChild(btn);
+  });
+  chatArea.appendChild(row);
+  scrollBottom();
+}
+
+function getPreselectedTime(q) {
+  // Q2 (food_kittany): preselect same as Q1 (food_cara)
+  // Q3 (walk_last): preselect Q1 time minus 15 mins
+  const base = answers["food_cara"];
+  if (base && (q.id === "food_kittany" || q.id === "walk_last")) {
+    const [h, m] = base.split(":").map(Number);
+    let totalMins = h * 60 + m;
+    if (q.id === "walk_last") totalMins -= 15;
+    if (totalMins < 0) totalMins += 24 * 60;
+    const newH = Math.floor(totalMins / 60) % 24;
+    const newM = totalMins % 60;
+    const snapped = ["00","15","30","45"].reduce((a,b) => Math.abs(parseInt(b)-newM) < Math.abs(parseInt(a)-newM) ? b : a);
+    return { hour: pad(newH), min: snapped };
+  }
+  const now = new Date();
+  return { hour: pad(now.getHours()), min: snapMinute(now.getMinutes()) };
+}
+
+function renderTimePicker(q) {
+  const hours = Array.from({length:24},(_,i)=>pad(i));
+  const minutes = ["00","15","30","45"];
+  const preselected = getPreselectedTime(q);
+  let selHour = preselected.hour;
+  let selMin = preselected.min;
+  const selectedTags = [];
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "time-picker";
+
+  const label = document.createElement("div");
+  label.className = "tp-label";
+  label.textContent = "Select time";
+  wrapper.appendChild(label);
+
+  const row = document.createElement("div");
+  row.className = "tp-row";
+
+  // Hour
+  const hCol = document.createElement("div"); hCol.className = "tp-col";
+  const hLabel = document.createElement("div"); hLabel.className = "tp-col-label"; hLabel.textContent = "HH";
+  const hSel = document.createElement("select"); hSel.className = "tp-select";
+  hours.forEach(h => { const o = document.createElement("option"); o.value=h; o.textContent=h; if(h===selHour) o.selected=true; hSel.appendChild(o); });
+  hSel.onchange = (e) => selHour = e.target.value;
+  hCol.appendChild(hLabel); hCol.appendChild(hSel); row.appendChild(hCol);
+
+  // Colon
+  const colon = document.createElement("div"); colon.className = "tp-colon"; colon.textContent = ":";
+  row.appendChild(colon);
+
+  // Minute
+  const mCol = document.createElement("div"); mCol.className = "tp-col";
+  const mLabel = document.createElement("div"); mLabel.className = "tp-col-label"; mLabel.textContent = "MM";
+  const mSel = document.createElement("select"); mSel.className = "tp-select";
+  minutes.forEach(m => { const o = document.createElement("option"); o.value=m; o.textContent=m; if(m===selMin) o.selected=true; mSel.appendChild(o); });
+  mSel.onchange = (e) => selMin = e.target.value;
+  mCol.appendChild(mLabel); mCol.appendChild(mSel); row.appendChild(mCol);
+
+  wrapper.appendChild(row);
+
+  // Tags (for time_with_tags)
+  if (q.type === "time_with_tags" && q.tags) {
+    const tagsRow = document.createElement("div");
+    tagsRow.className = "tp-tags-row";
+    q.tags.forEach(tag => {
+      const btn = document.createElement("button");
+      btn.className = "tp-tag";
+      btn.textContent = tag;
+      btn.onclick = () => {
+        const idx = selectedTags.indexOf(tag);
+        if (idx > -1) { selectedTags.splice(idx, 1); btn.classList.remove("active"); btn.textContent = tag; }
+        else { selectedTags.push(tag); btn.classList.add("active"); btn.textContent = "✓ " + tag; }
+      };
+      tagsRow.appendChild(btn);
+    });
+    wrapper.appendChild(tagsRow);
+  }
+
+  // Confirm button
+  const confirm = document.createElement("button");
+  confirm.className = "tp-confirm";
+  confirm.textContent = "Confirm ✓";
+  confirm.onclick = () => {
+    const tagStr = selectedTags.length > 0 ? ` (${selectedTags.join(", ")})` : "";
+    const val = `${selHour}:${selMin}${tagStr}`;
+    wrapper.remove();
+    answers[q.id] = val;
+    addUserMessage(val);
+    updateProgress();
+    const next = qIndex + 1;
+    qIndex = next;
+    askQuestion(next);
+  };
+  wrapper.appendChild(confirm);
+
+  chatArea.appendChild(wrapper);
+  scrollBottom();
+}
+
+function renderTextWithQuick(q) {
+  // Show quick buttons
+  renderChoiceRow(q.quickOptions, (val) => {
+    activeQ = q;
+    handleAnswer(val);
+  });
+  // Show text input
+  textInput.placeholder = q.placeholder || "Type your answer...";
+  inputRow.classList.add("visible");
+  activeQ = q;
+  textInput.focus();
+  scrollBottom();
+}
+
+function askQuestion(index) {
+  if (index >= QUESTIONS.length) {
+    showTyping();
+    setTimeout(() => {
+      hideTyping();
+      addBotMessage("Perfect, that's everything! Generating your summary... 📋");
+      setTimeout(() => showSummary(), 700);
+    }, BOT_DELAY);
+    return;
+  }
+
+  const q = QUESTIONS[index];
+  showTyping();
+  setTimeout(() => {
+    hideTyping();
+    addBotMessage(q.question);
+    activeQ = q;
+
+    if (q.type === "choice") {
+      renderChoiceRow(q.options, (val) => handleAnswer(val));
+    } else if (q.type === "time" || q.type === "time_with_tags") {
+      renderTimePicker(q);
+    } else if (q.type === "text_with_quick") {
+      renderTextWithQuick(q);
+    } else {
+      textInput.placeholder = q.placeholder || "Type your answer...";
+      inputRow.classList.add("visible");
+      textInput.focus();
+    }
+    scrollBottom();
+  }, BOT_DELAY);
+}
+
+function init() {
+  chatArea.innerHTML = "";
+  answers = {}; phase = "intro"; activeQ = null; qIndex = 0;
+  inputRow.classList.remove("visible");
+  restartBtn.style.display = "none";
+  updateProgress();
+
+  setTimeout(() => {
+    addBotMessage("Hey! 🐾 I'm your Pet Care Assistant. I'll ask you a few quick questions about your pet's routine, then generate a summary you can copy.");
+    setTimeout(() => {
+      const row = addBotMessage("Ready to start?");
+      const btn = document.createElement("button");
+      btn.className = "start-btn";
+      btn.textContent = "Yes, let's start! →";
+      btn.onclick = () => {
+        btn.remove();
+        phase = "chat";
+        restartBtn.style.display = "";
+        addUserMessage("Let's go!");
+        askQuestion(0);
+      };
+      row.querySelector(".bubble-wrap").appendChild(btn);
+      scrollBottom();
+    }, 600);
+  }, 300);
+}
+
+sendBtn.onclick = () => {
+  const val = textInput.value.trim();
+  if (!val || !activeQ) return;
+  inputRow.classList.remove("visible");
+  document.querySelectorAll(".choice-row").forEach(el => el.remove());
+  handleAnswer(val);
+};
+
+textInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendBtn.click();
+});
+
+restartBtn.onclick = () => {
+  document.querySelectorAll(".time-picker, .choice-row").forEach(el => el.remove());
+  inputRow.classList.remove("visible");
+  init();
+};
+
+init();
+</script>
+</body>
+</html>
